@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rewards · HiddenTrails.AI</title>
+  <meta name="theme-color" content="#FBFBF9" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,300;1,9..144,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="js/theme.js"></script>
+  <!-- Font Awesome stays loaded: the page script renders a few FA icons -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <style>
+    .page-head h1 { font-family: var(--font-display); font-weight: 300; font-size: clamp(2.4rem, 1.5rem + 3.6vw, 4rem); line-height: 1.02; letter-spacing: -.03em; }
+
+    /* Passport page: balance + level line */
+    .passport { display: grid; gap: 32px; padding: 28px 24px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); }
+    @media (min-width: 768px) { .passport { grid-template-columns: auto minmax(0, 1fr); gap: 64px; padding: 40px; align-items: end; } }
+    #pointsDisplay { font-variant-numeric: tabular-nums; }
+    .passport .progress { height: 3px; background: var(--line); margin-top: 16px; }
+    .level-steps { display: grid; grid-template-columns: repeat(5, 1fr); margin-top: 10px; font-size: .74rem; color: var(--muted); }
+    .level-steps span { position: relative; padding-top: 4px; }
+    .level-steps .on { color: var(--ink); font-weight: 500; }
+    @media (max-width: 519px) { .level-steps { font-size: .64rem; column-gap: 4px; } }
+    #progressLabel { border-color: rgba(181, 80, 45, .35); color: var(--accent-ink); }
+
+    /* Coupons (tickets come from the page script) */
+    .ticket-body span.w-11 { display: none; }
+    .ticket-body .font-display { color: var(--ink) !important; font-weight: 400 !important; }
+    .ticket-stub .font-display { font-weight: 400 !important; }
+    .ticket-stub .fa-circle-check { color: var(--ok) !important; font-size: 1.1rem !important; }
+    .redeem-btn { width: 100%; }
+    .code-box { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; letter-spacing: .12em; font-weight: 600; font-size: .9rem; padding: 4px 8px; border-radius: 4px; border: 1px dashed var(--line-2); background: var(--paper); }
+
+    /* Passport stamps (badges come from the page script) */
+    .badge-card { background: transparent; border: 0; padding: 8px 0 !important; }
+    .badge-card .stamp { width: 96px; height: 96px; margin: 0 auto; display: grid; place-items: center; font-size: 1.5rem; transform: rotate(-8deg); opacity: 1; }
+    .badge-card:nth-child(even) .stamp { transform: rotate(6deg); }
+    .badge-card .stamp i { font-size: 1.5rem; }
+    .badge-card.is-locked .stamp { color: var(--line-2) !important; border-style: dashed; outline-style: dashed; }
+    .badge-card.is-locked .font-display { color: var(--muted); }
+    .badge-card .font-display { font-weight: 400 !important; font-size: 1.05rem; }
+  </style>
+</head>
+
+<body>
+  <header id="appNav"></header>
+
+  <main class="main">
+    <div class="page-wrap">
+      <header class="page-head">
+        <span class="eyebrow">Passport</span>
+        <h1>Rewards and stamps</h1>
+        <p>Points come from verified photo challenges. Spend them on travel perks, and collect a stamp for each milestone.</p>
+      </header>
+
+      <!-- Passport -->
+      <section class="passport mb-14 reveal" aria-label="Your points and level">
+        <div>
+          <span class="eyebrow">Balance</span>
+          <p class="font-display font-light leading-none mt-3 mb-0" style="font-size:clamp(3.4rem,8vw,5.4rem)"><span id="pointsDisplay">0</span></p>
+          <p class="muted mt-2 mb-0">points</p>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <span class="eyebrow">Level</span>
+              <p class="font-display text-2xl mt-1 mb-0" id="levelLabel">Level 1 · Rookie</p>
+            </div>
+            <span class="tag" id="progressLabel">0% to next</span>
+          </div>
+          <div class="progress"><span id="progressBar"></span></div>
+          <div class="level-steps" id="levelSteps">
+            <span>Rookie</span><span>Explorer</span><span>Adventurer</span><span>Pro</span><span>Legend</span>
+          </div>
+          <p id="statusMsg" class="ink-2 text-sm mt-5 mb-0"></p>
+        </div>
+      </section>
+
+      <!-- Challenges link -->
+      <a href="photo-challenge.html" class="flex flex-wrap items-baseline justify-between gap-3 py-5 mb-14 reveal" style="border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+        <span><span class="font-display text-xl">Need more points?</span> <span class="ink-2 ml-1">Photograph landmarks on your trips. Each is worth 50–150 points.</span></span>
+        <span class="flex items-center gap-3 flex-none">
+          <span id="challengeBadge" class="tag tag-clay">…</span>
+          <span class="link text-sm">See challenges</span>
+        </span>
+      </a>
+
+      <!-- Store -->
+      <section class="mb-14" aria-labelledby="storeTitle">
+        <div class="mb-6">
+          <h2 id="storeTitle" class="h2">Coupon store</h2>
+          <p class="muted text-sm mt-2 mb-0">Redeeming takes the points shown on the coupon from your balance.</p>
+        </div>
+        <div id="storeGrid" class="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <div class="skeleton h-32"></div><div class="skeleton h-32"></div><div class="skeleton h-32 hidden xl:block"></div>
+        </div>
+      </section>
+
+      <!-- Redeemed -->
+      <section class="mb-14" aria-labelledby="mineTitle">
+        <h2 id="mineTitle" class="h2 mb-6">Your coupons</h2>
+        <div id="couponGrid" class="grid md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        <div id="noCoupons" class="empty-state hidden">
+          <p class="font-display text-xl mb-1">No coupons yet</p>
+          <p class="muted text-sm mb-0">Redeem one from the store above and it’ll be kept here.</p>
+        </div>
+      </section>
+
+      <!-- Badges -->
+      <section aria-labelledby="stampsTitle">
+        <h2 id="stampsTitle" class="h2 mb-6">Passport stamps</h2>
+        <div id="badgeGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6"></div>
+      </section>
+    </div>
+  </main>
+
+<script type="module">
+import { api, requireUser, escapeHtml } from "./js/app.js";
+import { mountShell, toast, confirmDialog, confetti, animateCount, setShellPoints, revealOnScroll, stagger } from "./js/ui.js";
+
+const shell = mountShell("rewards.html");
+revealOnScroll();
+
+let currentUser = null;
+let redeeming = false;
+const $ = (id) => document.getElementById(id);
+
+/* ================= RENDER ALL ================= */
+async function renderAll() {
+  try {
+    const [rewards, coupons, challenges] = await Promise.all([
+      api(`/rewards/${currentUser.uid}`),
+      api("/coupons"),
+      api(`/photo-challenges/${currentUser.uid}`).catch(() => null),
+    ]);
+
+    renderPoints(rewards);
+    renderCouponStore(coupons);
+    renderCoupons(coupons.redeemed || []);
+    renderBadges(rewards);
+    updateChallengeBadge(challenges);
+    setShellPoints(rewards.points, rewards.level.name);
+  } catch (err) {
+    console.error("Rewards load error:", err);
+    $("statusMsg").textContent = "Couldn't load rewards. Is the backend running?";
+  }
+}
+
+/* ================= PASSPORT ================= */
+function renderPoints({ points, level, progress }) {
+  const isMax = !level.max; // Infinity is serialised as null
+  animateCount($("pointsDisplay"), points, 1100);
+  $("levelLabel").textContent = `Level ${level.level} · ${level.name}`;
+  $("progressLabel").textContent = isMax ? "Max level" : `${progress.percentage}% to ${progress.nextLevelName}`;
+  $("progressBar").style.width = (isMax ? 100 : progress.percentage) + "%";
+  $("statusMsg").textContent = isMax
+    ? "🎉 You've reached the top. Legend status!"
+    : `Earn ${progress.pointsToNext} more points to become ${progress.nextLevelName}.`;
+  [...$("levelSteps").children].forEach((s, i) => s.classList.toggle("on", i < level.level));
+}
+
+/* ================= STORE (tickets) ================= */
+function renderCouponStore({ points, catalog }) {
+  const grid = $("storeGrid");
+  grid.innerHTML = catalog.map((m) => {
+    const locked = !m.redeemed && !m.affordable;
+    const action = m.redeemed
+      ? `<span class="tag tag-moss"><i class="fa-solid fa-check"></i> Owned</span>`
+      : m.affordable
+        ? `<button class="btn btn-primary btn-sm redeem-btn" data-code="${escapeHtml(m.code)}">Redeem</button>`
+        : `<span class="text-[.7rem] font-semibold muted leading-tight">Need ${m.cost - points}<br>more</span>`;
+
+    return `
+      <article class="ticket ${locked ? "is-locked" : ""}">
+        <div class="ticket-body">
+          <div class="flex items-center gap-3">
+            <span class="w-11 h-11 rounded-xl grid place-items-center text-xl flex-none" style="background:${escapeHtml(m.color)}1f">${escapeHtml(m.icon)}</span>
+            <div class="min-w-0">
+              <p class="font-semibold truncate">${escapeHtml(m.brand)}</p>
+              <p class="text-xs muted">${escapeHtml(m.desc)}</p>
+            </div>
+          </div>
+          <p class="font-display text-2xl font-semibold mt-3" style="color:${escapeHtml(m.color)}">${escapeHtml(m.discount)}</p>
+        </div>
+        <div class="ticket-stub">
+          <span class="font-display text-xl font-semibold leading-none">${m.cost}</span>
+          <span class="text-[.62rem] font-bold uppercase tracking-widest muted">points</span>
+          <div class="mt-1 w-full px-1">${action}</div>
+        </div>
+      </article>`;
+  }).join("");
+  grid.classList.add("stagger");
+  stagger(grid);
+}
+
+$("storeGrid").addEventListener("click", async (e) => {
+  const btn = e.target.closest("button[data-code]");
+  if (!btn || redeeming) return;
+  const ok = await confirmDialog({
+    title: `Redeem ${btn.dataset.code}?`,
+    body: "The ticket's points will be deducted from your balance.",
+    confirmText: "Redeem",
+    icon: "fa-ticket",
+  });
+  if (!ok) return;
+
+  redeeming = true;
+  btn.disabled = true;
+  btn.innerHTML = `<i class="fa-solid fa-circle-notch spin"></i>`;
+  try {
+    const result = await api("/coupon/redeem", { method: "POST", body: { couponCode: btn.dataset.code } });
+    confetti({ count: 80 });
+    toast(result.message, "success");
+  } catch (err) {
+    toast(err.message, "error");
+  } finally {
+    redeeming = false;
+    await renderAll();
+  }
+});
+
+/* ================= REDEEMED COUPONS ================= */
+function renderCoupons(coupons) {
+  $("noCoupons").classList.toggle("hidden", coupons.length > 0);
+  $("couponGrid").innerHTML = coupons.map((c) => `
+    <article class="ticket">
+      <div class="ticket-body">
+        <p class="font-semibold">${escapeHtml(c.icon || "🎟️")} ${escapeHtml(c.brand)}</p>
+        <p class="font-display text-xl font-semibold mt-1" style="color:var(--moss)">${escapeHtml(c.discount)}</p>
+        <div class="flex items-center gap-2 mt-3">
+          <span class="code-box">${escapeHtml(c.code)}</span>
+          <button class="btn btn-ghost btn-icon !w-9 !h-9" data-copy="${escapeHtml(c.code)}" aria-label="Copy code" title="Copy code"><i class="fa-regular fa-copy"></i></button>
+        </div>
+      </div>
+      <div class="ticket-stub">
+        <i class="fa-solid fa-circle-check text-2xl" style="color:var(--moss)"></i>
+        <span class="text-[.62rem] font-bold uppercase tracking-widest muted">Redeemed</span>
+      </div>
+    </article>`).join("");
+}
+
+$("couponGrid").addEventListener("click", async (e) => {
+  const btn = e.target.closest("[data-copy]");
+  if (!btn) return;
+  try {
+    await navigator.clipboard.writeText(btn.dataset.copy);
+    btn.innerHTML = `<i class="fa-solid fa-check" style="color:var(--moss)"></i>`;
+    toast(`Copied ${btn.dataset.copy}`, "success", 2000);
+    setTimeout(() => { btn.innerHTML = `<i class="fa-regular fa-copy"></i>`; }, 1600);
+  } catch {
+    toast("Couldn't copy. Select the code instead.", "error");
+  }
+});
+
+/* ================= STAMPS ================= */
+function renderBadges({ points, completedChallenges }) {
+  const done = completedChallenges.length;
+  const badges = [
+    { name: "First Step",   desc: "First challenge",   icon: "fa-shoe-prints",   color: "var(--sky)",   unlocked: done >= 1 },
+    { name: "Photo Hunter", desc: "3 challenges",      icon: "fa-camera-retro",  color: "var(--plum)",  unlocked: done >= 3 },
+    { name: "Sharpshooter", desc: "6 challenges",      icon: "fa-bullseye",      color: "var(--danger)",unlocked: done >= 6 },
+    { name: "Rising Star",  desc: "200+ points",       icon: "fa-star",          color: "#b07a12",      unlocked: points >= 200 },
+    { name: "Pro Traveler", desc: "1,000+ points",     icon: "fa-trophy",        color: "var(--moss)",  unlocked: points >= 1000 },
+    { name: "Legend",       desc: "2,000+ points",     icon: "fa-crown",         color: "var(--clay)",  unlocked: points >= 2000 },
+  ];
+
+  $("badgeGrid").innerHTML = badges.map((b) => `
+    <div class="card card-pad text-center badge-card ${b.unlocked ? "" : "is-locked"}" title="${b.unlocked ? "Unlocked" : "Locked"}">
+      <div class="stamp" style="color:${b.color}"><i class="fa-solid ${b.unlocked ? b.icon : "fa-lock"}"></i></div>
+      <p class="font-display font-semibold mt-4">${b.name}</p>
+      <p class="text-xs muted mt-1">${b.desc}</p>
+    </div>`).join("");
+  $("badgeGrid").classList.add("stagger");
+  stagger($("badgeGrid"));
+}
+
+/* ================= CHALLENGE COUNT ================= */
+function updateChallengeBadge(data) {
+  const badge = $("challengeBadge");
+  if (!data) { badge.textContent = "View"; return; }
+  const remaining = data.challenges.filter((c) => !data.completed.includes(c.id)).length;
+  badge.textContent = remaining > 0 ? `${remaining} open` : "All done!";
+}
+
+/* ================= START ================= */
+currentUser = await requireUser();
+shell.setUser(currentUser);
+await renderAll();
+</script>
+</body>
+</html>

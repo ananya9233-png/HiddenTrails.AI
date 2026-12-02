@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Home · HiddenTrails.AI</title>
+  <meta name="theme-color" content="#FBFBF9" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,300;1,9..144,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="js/theme.js"></script>
+  <!-- Font Awesome stays loaded: the page script renders a few FA icons -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <style>
+    .page-head h1 { font-family: var(--font-display); font-weight: 300; font-size: clamp(2.4rem, 1.5rem + 3.6vw, 4.2rem); line-height: 1.02; letter-spacing: -.03em; }
+    .page-head h1 .italic-accent { font-weight: 300; }
+
+    /* Where to next: one underlined field */
+    .where { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 24px; }
+    .where .field { flex: 1 1 320px; }
+    .where input { width: 100%; border: 0; border-bottom: 1px solid var(--ink); background: transparent; padding: 8px 0; font: 300 clamp(1.5rem, 1.1rem + 1.6vw, 2.2rem)/1.2 var(--font-display); color: var(--ink); border-radius: 0; }
+    .where input::placeholder { color: color-mix(in srgb, var(--muted) 80%, transparent); }
+    .where input:focus { outline: none; border-bottom-color: var(--accent); }
+    #quickChips { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-top: 14px; font-size: .92rem; color: var(--muted); }
+    #quickChips .chip { min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--ink-2); font-size: .92rem; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 4px; }
+    #quickChips .chip:hover { color: var(--accent); text-decoration-color: currentColor; }
+
+    /* Figures: one row, thin rules between */
+    #stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    @media (min-width: 900px) { #stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    #stats > div { padding: 22px 20px 22px 0; }
+    @media (min-width: 900px) { #stats > div + div { padding-left: 24px; border-left: 1px solid var(--line); } }
+    @media (max-width: 899px) { #stats > div:nth-child(even) { padding-left: 20px; border-left: 1px solid var(--line); } #stats > div:nth-child(n+3) { border-top: 1px solid var(--line); } }
+    #stats .stat-value { font-size: clamp(1.6rem, 1.3rem + 1vw, 2.1rem); }
+    #stats .progress { margin-top: 12px; }
+
+    /* Go-to list */
+    #actions { display: grid; border-top: 1px solid var(--line); }
+    @media (min-width: 768px) { #actions { grid-template-columns: 1fr 1fr; column-gap: 48px; } }
+    #actions a { display: grid; grid-template-columns: 40px 1fr auto; align-items: baseline; gap: 12px; padding: 20px 0; border-bottom: 1px solid var(--line); }
+    #actions .n { font-family: var(--font-display); color: var(--accent); }
+    #actions h3 { font-size: 1.35rem; transition: color var(--t); }
+    #actions p { margin: 2px 0 0; color: var(--muted); font-size: .92rem; }
+    #actions .arr { color: var(--muted); transition: color var(--t); }
+    #actions a:hover h3, #actions a:hover .arr { color: var(--accent); }
+
+    /* Recent journeys (cards come from the page script) */
+    #recentTrips > a.card { background: transparent; border: 0; border-radius: 0; }
+    #recentTrips .frame { height: 200px !important; border-radius: var(--r-sm); }
+    #recentTrips .p-4 { padding: 12px 0 0 !important; }
+    #recentTrips .h3 { font-size: 1.4rem; transition: color var(--t); }
+    #recentTrips a:hover .h3 { color: var(--accent); }
+    #recentTrips .fa-regular { display: none; }
+
+    /* Chat guide: the script toggles style.display, so undo the shared fade-in */
+    .chat-panel { display: none; opacity: 1; visibility: visible; right: 20px; bottom: 84px; }
+    @media (max-width: 899px) { .chat-panel { bottom: 148px; height: min(560px, calc(100vh - 180px)); } }
+    .chat-fab { display: inline-flex; align-items: center; width: auto; height: auto; border-radius: var(--r-sm); padding: .75rem 1.1rem; gap: .5rem; font: 500 .92rem/1 var(--font-sans); }
+    .chat-fab .lucide { width: 18px; height: 18px; }
+    .msg-user { display: flex; justify-content: flex-end; }
+    .bubble { white-space: pre-wrap; }
+    .user-bubble { background: var(--ink); color: var(--paper); }
+    .ai-bubble { background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
+    .typing span { display: inline-block; margin: 0 1px; }
+    .suggest { display: flex; flex-wrap: wrap; gap: 6px; }
+    .suggest .chip { font-size: .8rem; min-height: 32px; padding: .3rem .65rem; }
+    .chat-input .input { min-height: 42px; }
+  </style>
+</head>
+
+<body>
+  <header id="appNav"></header>
+
+  <main class="main">
+    <div class="page-wrap">
+
+      <!-- Greeting -->
+      <header class="page-head stagger !border-0 !pb-0 !mb-0">
+        <span class="eyebrow" id="todayLabel">Today</span>
+        <h1 class="mt-4"><span id="greet">Hello</span>, <span class="italic-accent" id="welcomeName">explorer</span>.</h1>
+      </header>
+
+      <!-- Where to next -->
+      <section class="mt-10 mb-16 reveal">
+        <form id="quickForm" class="where">
+          <div class="field">
+            <label for="quickDest" class="eyebrow block mb-1">Where to next?</label>
+            <input id="quickDest" placeholder="Ziro Valley, Gokarna, anywhere…" autocomplete="off" />
+          </div>
+          <button class="btn btn-primary btn-lg" type="submit">Plan a trip</button>
+        </form>
+        <div id="quickChips">
+          <span>Or try</span>
+          <button type="button" class="chip">Hampi</button>
+          <button type="button" class="chip">Spiti Valley</button>
+          <button type="button" class="chip">Majuli</button>
+          <button type="button" class="chip">Chettinad</button>
+          <button type="button" class="chip">Gurez</button>
+        </div>
+      </section>
+
+      <!-- Figures -->
+      <section class="mb-16 stagger" id="stats" aria-label="Your numbers">
+        <div class="stat">
+          <div><div class="stat-value" id="statPoints">0</div><div class="stat-label">Points</div></div>
+        </div>
+        <div>
+          <div class="stat">
+            <div class="min-w-0"><div class="stat-value truncate" id="statLevel">Rookie</div><div class="stat-label" id="statLevelSub">Level 1</div></div>
+          </div>
+          <div class="progress"><span id="statLevelBar"></span></div>
+        </div>
+        <div class="stat">
+          <div><div class="stat-value" id="statTrips">0</div><div class="stat-label">Journeys</div></div>
+        </div>
+        <div class="stat">
+          <div><div class="stat-value" id="statChallenges">0</div><div class="stat-label">Landmarks photographed</div></div>
+        </div>
+      </section>
+
+      <!-- Go to -->
+      <section class="mb-16" aria-labelledby="goTitle">
+        <h2 id="goTitle" class="eyebrow mb-4">Go to</h2>
+        <nav class="stagger" id="actions" aria-labelledby="goTitle">
+          <a href="plantrips.html"><span class="n">01</span><div><h3>Plan a trip</h3><p>A day-by-day plan for your dates and budget.</p></div><span class="arr">→</span></a>
+          <a href="saved.html"><span class="n">02</span><div><h3>My journeys</h3><p>Every trip you’ve planned so far.</p></div><span class="arr">→</span></a>
+          <a href="photo-challenge.html"><span class="n">03</span><div><h3>Photo challenges</h3><p>Landmarks waiting for your photo.</p></div><span class="arr">→</span></a>
+          <a href="rewards.html"><span class="n">04</span><div><h3>Rewards</h3><p>Your stamps, level and coupons.</p></div><span class="arr">→</span></a>
+        </nav>
+      </section>
+
+      <!-- Recent journeys -->
+      <section class="reveal" aria-labelledby="recentTitle">
+        <div class="flex items-baseline justify-between gap-4 mb-6">
+          <h2 id="recentTitle" class="h2">Recent journeys</h2>
+          <a href="saved.html" class="link text-sm">View all</a>
+        </div>
+        <div id="recentTrips" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-10">
+          <div class="skeleton h-56"></div><div class="skeleton h-56"></div><div class="skeleton h-56 hidden lg:block"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+<!-- Chat guide -->
+<div id="chatbox" class="chat-panel" role="dialog" aria-label="Travel guide chat">
+  <div class="chat-head">
+    <div class="flex-1">
+      <p class="font-display text-lg leading-none m-0">Travel guide</p>
+      <p class="caption mt-1 mb-0">Quiet places, budgets, best seasons</p>
+    </div>
+    <button onclick="toggleChat()" class="btn btn-ghost btn-icon btn-sm" aria-label="Close chat"><i data-lucide="x"></i></button>
+  </div>
+
+  <div id="messages" class="chat-body">
+    <div class="msg-ai"><div class="bubble ai-bubble">Hi, I’m the travel guide. Ask me about quiet places, budget tips, or the best time of year to go somewhere.</div></div>
+    <div class="suggest" id="suggest">
+      <button class="chip" type="button">Hidden gems near Jaipur</button>
+      <button class="chip" type="button">Monsoon trips under ₹15k</button>
+      <button class="chip" type="button">Eco stays in Himachal</button>
+    </div>
+  </div>
+
+  <div class="chat-input">
+    <input id="userInput" class="input" placeholder="Ask about a place…" autocomplete="off" />
+    <button class="btn btn-primary btn-icon" onclick="sendMessage()" aria-label="Send"><i data-lucide="arrow-up"></i></button>
+  </div>
+</div>
+
+<button class="chat-fab" onclick="toggleChat()" aria-label="Open the travel guide chat">
+  <i data-lucide="message-circle"></i> Ask the guide
+</button>
+
+<script type="module">
+  import { api, db, requireUser, escapeHtml, FALLBACK_IMAGE } from "./js/app.js";
+  import { mountShell, animateCount, greeting, revealOnScroll, stagger, smoothImage } from "./js/ui.js";
+  import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
+
+  const shell = mountShell("dashboard.html");
+  ["stats", "actions"].forEach((id) => stagger(document.getElementById(id)));
+  stagger(document.querySelector(".page-head"));
+  revealOnScroll();
+
+  document.getElementById("todayLabel").textContent =
+    new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
+  document.getElementById("greet").textContent = greeting();
+
+  // Quick plan → plan page with destination prefilled
+  const quickForm = document.getElementById("quickForm");
+  const quickDest = document.getElementById("quickDest");
+  quickForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const d = quickDest.value.trim();
+    window.location.href = d ? `plantrips.html?dest=${encodeURIComponent(d)}` : "plantrips.html";
+  });
+  document.getElementById("quickChips").addEventListener("click", (e) => {
+    const chip = e.target.closest(".chip");
+    if (chip) { quickDest.value = chip.textContent; quickDest.focus(); }
+  });
+
+  // Session ID per browser tab for chat memory
+  const sessionId = sessionStorage.getItem("ht_session") || ("sess_" + Date.now() + "_" + Math.random().toString(36).slice(2));
+  sessionStorage.setItem("ht_session", sessionId);
+
+  const user = await requireUser();
+  shell.setUser(user);
+  document.getElementById("welcomeName").textContent = user.displayName || user.email?.split("@")[0] || "explorer";
+
+  // Stats
+  api(`/rewards/${user.uid}`).then((r) => {
+    animateCount(document.getElementById("statPoints"), r.points);
+    animateCount(document.getElementById("statChallenges"), r.completedChallenges.length);
+    document.getElementById("statLevel").textContent = r.level.name;
+    document.getElementById("statLevelSub").textContent = r.level.max ? `Level ${r.level.level} · ${r.progress.pointsToNext} to go` : `Level ${r.level.level} · max`;
+    document.getElementById("statLevelBar").style.width = r.progress.percentage + "%";
+  }).catch(() => {});
+
+  // Recent journeys
+  const recent = document.getElementById("recentTrips");
+  try {
+    const snap = await getDocs(query(collection(db, "trips"), where("userId", "==", user.uid)));
+    const trips = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+    animateCount(document.getElementById("statTrips"), trips.length);
+
+    if (!trips.length) {
+      recent.innerHTML = `
+        <div class="empty-state sm:col-span-2 lg:col-span-3">
+          <div class="emoji">🧭</div>
+          <p class="font-display text-xl mb-1">Your journal is empty</p>
+          <p class="muted text-sm mb-5">Plan your first trip and it'll show up here.</p>
+          <a href="plantrips.html" class="btn btn-primary">Plan a trip <i class="fa-solid fa-arrow-right"></i></a>
+        </div>`;
+    } else {
+      recent.innerHTML = trips.slice(0, 3).map((t) => `
+        <a href="itinerary.html?id=${encodeURIComponent(t.id)}" class="card card-hover overflow-hidden block">
+          <div class="frame h-40"><img src="${escapeHtml(t.hero_image || FALLBACK_IMAGE)}" alt=""></div>
+          <div class="p-4">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="h3 truncate">${escapeHtml(t.destination)}</h3>
+              <span class="tag tag-moss">${escapeHtml(t.preference || "Trip")}</span>
+            </div>
+            <p class="text-sm muted mt-1"><i class="fa-regular fa-calendar mr-1"></i>${t.days?.length || 0} days${t.arrivalDate ? ` · ${escapeHtml(t.arrivalDate)}` : ""}</p>
+          </div>
+        </a>`).join("");
+      recent.classList.add("stagger");
+      stagger(recent);
+      recent.querySelectorAll("img").forEach((img) => smoothImage(img, FALLBACK_IMAGE));
+    }
+  } catch (err) {
+    console.warn("Could not load trips:", err.message);
+    recent.innerHTML = `<p class="muted">Couldn't load your journeys right now.</p>`;
+  }
+
+  // ========== CHAT GUIDE ==========
+  const msgBox = document.getElementById("messages");
+  const input = document.getElementById("userInput");
+
+  window.toggleChat = function () {
+    const box = document.getElementById("chatbox");
+    const open = box.style.display !== "flex";
+    box.style.display = open ? "flex" : "none";
+    if (open) input.focus();
+  };
+
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") window.sendMessage(); });
+  document.getElementById("suggest").addEventListener("click", (e) => {
+    const chip = e.target.closest(".chip");
+    if (chip) { input.value = chip.textContent; window.sendMessage(); }
+  });
+
+  function formatReply(text) {
+    return escapeHtml(text).replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+  }
+
+  function addBubble(html, who) {
+    const wrap = document.createElement("div");
+    wrap.className = who === "user" ? "msg-user" : "msg-ai";
+    wrap.innerHTML = `<div class="bubble ${who === "user" ? "user-bubble" : "ai-bubble"}">${html}</div>`;
+    msgBox.appendChild(wrap);
+    msgBox.scrollTop = msgBox.scrollHeight;
+    return wrap;
+  }
+
+  let sending = false;
+  window.sendMessage = async function () {
+    const message = input.value.trim();
+    if (!message || sending) return;
+    sending = true;
+    document.getElementById("suggest")?.remove();
+
+    addBubble(escapeHtml(message), "user");
+    input.value = "";
+    const typing = addBubble(`<span class="typing"><span></span><span></span><span></span></span>`, "ai");
+
+    try {
+      const data = await api("/chat", { method: "POST", body: { message, sessionId } });
+      typing.remove();
+      addBubble(formatReply(data.reply || "No response"), "ai");
+    } catch (err) {
+      typing.remove();
+      addBubble(`⚠️ ${escapeHtml(err.status ? err.message : "The guide is offline. Is the server running?")}`, "ai");
+    } finally {
+      sending = false;
+    }
+  };
+</script>
+</body>
+</html>

@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plan a trip · HiddenTrails.AI</title>
+  <meta name="theme-color" content="#FBFBF9" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,300;1,9..144,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="js/theme.js"></script>
+  <!-- Font Awesome stays loaded: the page script renders a few FA icons -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <style>
+    .page-head h1 { font-family: var(--font-display); font-weight: 300; font-size: clamp(2.4rem, 1.5rem + 3.6vw, 4rem); line-height: 1.02; letter-spacing: -.03em; }
+
+    /* Numbered form sections separated by rules */
+    #tripForm > section { display: grid; gap: 16px; padding-block: 32px; border-top: 1px solid var(--line); }
+    #tripForm > section:first-child { border-top: 0; padding-top: 0; }
+    @media (min-width: 768px) { #tripForm > section { grid-template-columns: 180px minmax(0, 1fr); gap: 32px; } }
+    .q { margin: 0; font-family: var(--font-display); font-size: 1.35rem; line-height: 1.2; }
+    .q .n { display: block; font-size: .95rem; color: var(--accent); margin-bottom: 4px; }
+    .q small { display: block; margin-top: 4px; font: 400 .85rem/1.4 var(--font-sans); color: var(--muted); }
+    #destination { font-size: 1.15rem; }
+
+    /* Quick-pick chips: underlined words */
+    .picks { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-top: 12px; font-size: .9rem; color: var(--muted); }
+    .picks .chip { min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--ink-2); font-size: .9rem; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 4px; }
+    .picks .chip:hover { color: var(--accent); text-decoration-color: currentColor; }
+
+    /* Budget slider: thin line, accent fill (script sets --fill) */
+    input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 2px; outline: none; margin: 18px 0 6px;
+      background: linear-gradient(to right, var(--accent) var(--fill, 20%), var(--line-2) var(--fill, 20%)); }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); border: 3px solid var(--paper); box-shadow: 0 0 0 1px var(--accent); cursor: grab; }
+    input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); border: 3px solid var(--paper); box-shadow: 0 0 0 1px var(--accent); cursor: grab; }
+    input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 8px; }
+
+    /* Trip style: a plain radio list */
+    #vibes { display: grid; border-top: 1px solid var(--line); }
+    @media (min-width: 640px) { #vibes { grid-template-columns: 1fr 1fr; column-gap: 32px; } }
+    .vibe { display: grid; align-content: start; grid-template-columns: 18px 1fr; column-gap: 14px; align-items: baseline; padding: 14px 4px 14px 0; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; cursor: pointer; color: var(--ink); }
+    .vibe::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--line-2); transform: translateY(2px); transition: all var(--t); grid-row: span 2; }
+    .vibe .em { display: none; }
+    .vibe b { font-weight: 500; font-size: 1rem; transition: color var(--t); }
+    .vibe small { grid-column: 2; color: var(--muted); font-size: .85rem; }
+    .vibe:hover b { color: var(--accent); }
+    .vibe[aria-checked="true"]::before { border-color: var(--accent); background: var(--accent); box-shadow: inset 0 0 0 3px var(--paper); }
+
+    /* Trip slip (live summary) */
+    .summary { position: sticky; top: calc(var(--nav-h) + 32px); }
+    .slip { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 24px; }
+    .stamp-dest { font-family: var(--font-display); font-size: 2rem; font-weight: 300; line-height: 1.05; letter-spacing: -.02em; word-break: break-word; margin: 10px 0 0; }
+    .summary-row { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px dashed var(--line-2); font-size: .95rem; }
+    .summary-row span:first-child { color: var(--muted); }
+    .summary-row span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+
+    /* Generating overlay: a dotted trail slowly drawing itself */
+    .gen-overlay { position: fixed; inset: 0; z-index: 300; display: none; place-items: center; background: rgba(251, 251, 249, .97); }
+    .gen-overlay.active { display: grid; animation: fade-in .3s both; }
+    .trail-anim path { stroke-dasharray: 1 10; stroke-linecap: round; animation: walk 1.6s linear infinite; }
+    @keyframes walk { to { stroke-dashoffset: -44; } }
+    .gen-msg { min-height: 1.6em; transition: opacity .25s; }
+  </style>
+</head>
+
+<body>
+  <header id="appNav"></header>
+
+  <main class="main">
+    <div class="page-wrap">
+      <header class="page-head stagger">
+        <span class="eyebrow">New trip</span>
+        <h1>Plan a trip.</h1>
+        <p>Tell us where, when and how you like to travel. You’ll get a day-by-day plan with real places and local food, plus photo challenges for the landmarks on it.</p>
+      </header>
+
+      <div class="grid lg:grid-cols-[minmax(0,1fr)_320px] gap-10 lg:gap-16 items-start">
+        <form id="tripForm" class="reveal" novalidate>
+
+          <!-- Destination -->
+          <section>
+            <label class="q" for="destination"><span class="n">01</span>Where to?</label>
+            <div>
+              <input id="destination" type="text" class="input" placeholder="A city, valley, coast or village" maxlength="100" autocomplete="off" required />
+              <div class="picks" id="destChips">
+                <span>Or try</span>
+                <button type="button" class="chip">Jaisalmer</button>
+                <button type="button" class="chip">Varkala</button>
+                <button type="button" class="chip">Tawang</button>
+                <button type="button" class="chip">Hampi</button>
+                <button type="button" class="chip">Coorg</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Dates -->
+          <section>
+            <p class="q"><span class="n">02</span>When?<small>Up to 10 days.</small></p>
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label class="label" for="arrivalDate">Arrive</label>
+                <input id="arrivalDate" type="date" class="input" required />
+              </div>
+              <div>
+                <label class="label" for="returnDate">Return</label>
+                <input id="returnDate" type="date" class="input" required />
+              </div>
+            </div>
+          </section>
+
+          <!-- Budget -->
+          <section>
+            <label class="q" for="budget"><span class="n">03</span>Total budget<small>For the whole trip, in rupees.</small></label>
+            <div>
+              <div class="input-icon max-w-[220px]">
+                <i class="fa-solid fa-indian-rupee-sign"></i>
+                <input id="budget" type="number" min="1000" max="10000000" step="500" value="30000" class="input" required />
+              </div>
+              <input id="budgetRange" type="range" min="1000" max="200000" step="1000" value="30000" aria-label="Budget slider" />
+              <div class="picks" id="budgetChips">
+                <button type="button" class="chip" data-v="10000">Shoestring, ₹10k</button>
+                <button type="button" class="chip" data-v="25000">Comfortable, ₹25k</button>
+                <button type="button" class="chip" data-v="50000">A treat, ₹50k</button>
+                <button type="button" class="chip" data-v="100000">Splurge, ₹1L</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Trip style -->
+          <section>
+            <p class="q"><span class="n">04</span>What kind of trip?</p>
+            <div>
+              <input type="hidden" id="preference" value="Adventure" />
+              <div role="radiogroup" aria-label="Trip style" id="vibes">
+                <button type="button" class="vibe" role="radio" aria-checked="true" data-v="Adventure"><span class="em"></span><b>Adventure</b><small>Treks, rafting, long days outside</small></button>
+                <button type="button" class="vibe" role="radio" aria-checked="false" data-v="Relaxation"><span class="em"></span><b>Relaxation</b><small>Slow mornings, sea air</small></button>
+                <button type="button" class="vibe" role="radio" aria-checked="false" data-v="Culture"><span class="em"></span><b>Culture</b><small>Forts, food, festivals</small></button>
+                <button type="button" class="vibe" role="radio" aria-checked="false" data-v="Nature"><span class="em"></span><b>Nature</b><small>Forests, lakes, wildlife</small></button>
+                <button type="button" class="vibe" role="radio" aria-checked="false" data-v="Luxury"><span class="em"></span><b>Luxury</b><small>Heritage stays, good dinners</small></button>
+              </div>
+            </div>
+          </section>
+
+          <section class="!block">
+            <button type="submit" id="generateBtn" class="btn btn-primary btn-lg w-full sm:w-auto">Plan my trip</button>
+            <p class="caption mt-3 mb-0">Takes about ten seconds.</p>
+          </section>
+        </form>
+
+        <!-- Live summary -->
+        <aside class="summary reveal" aria-label="Trip summary">
+          <div class="slip">
+            <span class="eyebrow">Your trip</span>
+            <p class="stamp-dest" id="sumDest">Somewhere new</p>
+            <p class="caption mt-1 mb-4" id="sumDates">Pick your dates</p>
+            <div class="summary-row"><span>Duration</span><span id="sumDays">—</span></div>
+            <div class="summary-row"><span>Budget</span><span id="sumBudget">₹30,000</span></div>
+            <div class="summary-row"><span>Per day</span><span id="sumPerDay">—</span></div>
+            <div class="summary-row"><span>Style</span><span id="sumVibe">Adventure</span></div>
+          </div>
+          <p class="caption mt-4">Trains and local homestays usually make a trip cheaper and lower-carbon.</p>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+<!-- Generating overlay -->
+<div class="gen-overlay" id="genOverlay" aria-live="polite">
+  <div class="px-6 max-w-md">
+    <svg class="trail-anim" width="220" height="60" viewBox="0 0 220 60" aria-hidden="true">
+      <path d="M4 50 C 50 50, 60 10, 110 22 S 170 54, 216 8" fill="none" stroke="#B5502D" stroke-width="2.5"/>
+    </svg>
+    <p class="font-display text-3xl font-light mt-6 mb-2">Planning your trip…</p>
+    <p class="gen-msg ink-2" id="genMsg">Reading old maps</p>
+  </div>
+</div>
+
+<script type="module">
+  import { api, requireUser } from "./js/app.js";
+  import { mountShell, toast, revealOnScroll, stagger } from "./js/ui.js";
+
+  const shell = mountShell("plantrips.html");
+  stagger(document.querySelector(".page-head"));
+  revealOnScroll();
+
+  const MAX_DAYS = 10;
+  const $ = (id) => document.getElementById(id);
+  const form = $("tripForm");
+  const btn = $("generateBtn");
+  const destInput = $("destination");
+  const arrivalInput = $("arrivalDate");
+  const returnInput = $("returnDate");
+  const budgetInput = $("budget");
+  const budgetRange = $("budgetRange");
+  const prefInput = $("preference");
+  const inr = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
+
+  function localISODate(d = new Date()) {
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+  const today = localISODate();
+  arrivalInput.min = today;
+  returnInput.min = today;
+
+  // Prefill destination from ?dest=
+  const preset = new URLSearchParams(location.search).get("dest");
+  if (preset) destInput.value = preset.slice(0, 100);
+
+  // ── Live summary ──
+  function tripDays() {
+    if (!arrivalInput.value || !returnInput.value || returnInput.value < arrivalInput.value) return null;
+    return Math.round((new Date(returnInput.value) - new Date(arrivalInput.value)) / 86400000) + 1;
+  }
+  function fmtDate(v) {
+    return new Date(v + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  }
+  function updateSummary() {
+    const days = tripDays();
+    const budget = Number(budgetInput.value) || 0;
+    $("sumDest").textContent = destInput.value.trim() || "Somewhere wonderful";
+    $("sumDates").textContent = days ? `${fmtDate(arrivalInput.value)} → ${fmtDate(returnInput.value)}` : "Pick your dates";
+    $("sumDays").textContent = days ? `${days} day${days > 1 ? "s" : ""}${days > MAX_DAYS ? " (too long)" : ""}` : "—";
+    $("sumDays").style.color = days > MAX_DAYS ? "var(--danger)" : "";
+    $("sumBudget").textContent = inr(budget);
+    $("sumPerDay").textContent = days ? inr(budget / days) : "—";
+    const v = document.querySelector('.vibe[aria-checked="true"]');
+    $("sumVibe").textContent = `${v.querySelector(".em").textContent} ${v.dataset.v}`;
+    const pct = Math.min(100, ((Math.min(budget, 200000) - 1000) / 199000) * 100);
+    budgetRange.style.setProperty("--fill", pct + "%");
+  }
+
+  destInput.addEventListener("input", updateSummary);
+  arrivalInput.addEventListener("change", () => {
+    returnInput.min = arrivalInput.value || today;
+    if (returnInput.value && returnInput.value < arrivalInput.value) returnInput.value = arrivalInput.value;
+    updateSummary();
+  });
+  returnInput.addEventListener("change", updateSummary);
+
+  $("destChips").addEventListener("click", (e) => {
+    const chip = e.target.closest(".chip");
+    if (!chip) return;
+    destInput.value = chip.textContent.replace(/^\S+\s/, "");
+    updateSummary();
+  });
+
+  budgetRange.addEventListener("input", () => { budgetInput.value = budgetRange.value; updateSummary(); });
+  budgetInput.addEventListener("input", () => { budgetRange.value = budgetInput.value; updateSummary(); });
+  $("budgetChips").addEventListener("click", (e) => {
+    const chip = e.target.closest(".chip");
+    if (!chip) return;
+    budgetInput.value = budgetRange.value = chip.dataset.v;
+    updateSummary();
+  });
+
+  $("vibes").addEventListener("click", (e) => {
+    const card = e.target.closest(".vibe");
+    if (!card) return;
+    document.querySelectorAll(".vibe").forEach((v) => v.setAttribute("aria-checked", String(v === card)));
+    prefInput.value = card.dataset.v;
+    updateSummary();
+  });
+  updateSummary();
+
+  // ── Generating overlay messages ──
+  const MESSAGES = ["Reading old maps", "Asking the locals", "Finding the quiet viewpoints", "Checking chai stalls", "Skipping the tourist traps", "Packing eco tips", "Drawing your trail"];
+  let msgTimer;
+  function showOverlay(show) {
+    $("genOverlay").classList.toggle("active", show);
+    clearInterval(msgTimer);
+    if (show) {
+      let i = 0;
+      msgTimer = setInterval(() => {
+        const el = $("genMsg");
+        el.style.opacity = 0;
+        setTimeout(() => { el.textContent = MESSAGES[++i % MESSAGES.length]; el.style.opacity = 1; }, 250);
+      }, 1800);
+    }
+  }
+
+  await requireUser().then((u) => shell.setUser(u));
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const destination = destInput.value.trim();
+    const budget = parseInt(budgetInput.value, 10);
+    const preference = prefInput.value;
+    const arrivalDate = arrivalInput.value;
+    const returnDate = returnInput.value;
+    const days = tripDays();
+
+    if (!destination) { toast("Where are we going? Add a destination.", "error"); destInput.focus(); return; }
+    if (!arrivalDate || !returnDate) { toast("Pick your arrival and return dates.", "error"); return; }
+    if (arrivalDate < today) { toast("Arrival date can't be in the past.", "error"); return; }
+    if (!days) { toast("Return date must be after arrival.", "error"); return; }
+    if (days > MAX_DAYS) { toast(`Trips can be at most ${MAX_DAYS} days long.`, "error"); return; }
+    if (!budget || budget < 1000) { toast("Minimum budget is ₹1,000.", "error"); budgetInput.focus(); return; }
+    if (budget > 10000000) { toast("That budget looks unrealistic.", "error"); return; }
+
+    btn.disabled = true;
+    showOverlay(true);
+
+    try {
+      const data = await api("/generate-itinerary", {
+        method: "POST",
+        body: { destination, days, preference, budget, arrivalDate, returnDate },
+      });
+      if (!data.tripId) throw new Error("Trip could not be saved");
+      window.location.href = `itinerary.html?id=${encodeURIComponent(data.tripId)}&new=1`;
+    } catch (err) {
+      console.error(err);
+      showOverlay(false);
+      btn.disabled = false;
+      toast(err.status ? err.message : "Something went wrong. Is the backend running?", "error");
+    }
+  });
+</script>
+</body>
+</html>

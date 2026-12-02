@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Log in · HiddenTrails.AI</title>
+  <meta name="theme-color" content="#0F3D3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,300;1,9..144,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+
+<body>
+<div class="auth-split">
+  <!-- Photo side -->
+  <aside class="auth-photo grain">
+    <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Chandratal_Lake.jpg?width=1600" alt="Chandratal Lake ringed by mountains in Spiti, Himachal Pradesh" />
+    <div class="auth-photo-inner">
+      <a href="index.html" class="brand on-dark" aria-label="HiddenTrails.AI home">
+        <span class="brand-mark"><i data-lucide="mountain-snow"></i></span>
+        <span class="brand-name">HiddenTrails<em>.ai</em></span>
+      </a>
+      <div class="auth-quote">
+        <blockquote>The road ended where the lake began. No signboard, no crowd, just a sky full of stars.</blockquote>
+        <p class="auth-place mt-5"><i data-lucide="map-pin" class="ico-sm"></i> Chandratal Lake · Spiti Valley, Himachal Pradesh</p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Form side -->
+  <main class="auth-form-side">
+    <div class="auth-theme"><button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch colour theme"><i data-lucide="sun" class="ico-sun"></i><i data-lucide="coffee" class="ico-brown"></i><i data-lucide="moon" class="ico-moon"></i></button></div>
+    <div id="authCard" class="auth-card stagger">
+      <span class="eyebrow">Welcome back</span>
+      <h1 class="h1 mt-3">Pick up the <span class="accent-italic">trail</span>.</h1>
+      <p class="muted mt-2 mb-8">Log in to see your journeys, challenges and points.</p>
+
+      <form id="loginForm" class="space-y-4" novalidate>
+        <div class="float-field has-icon">
+          <i data-lucide="mail" class="field-ico"></i>
+          <input id="email" type="email" autocomplete="email" placeholder=" " class="input" />
+          <label for="email">Email address</label>
+        </div>
+
+        <div>
+          <div class="float-field has-icon">
+            <i data-lucide="lock-keyhole" class="field-ico"></i>
+            <input id="password" type="password" autocomplete="current-password" placeholder=" " class="input !pr-14" />
+            <label for="password">Password</label>
+            <button type="button" id="togglePassword" class="field-action btn btn-ghost btn-sm btn-icon" aria-label="Show password"><i data-lucide="eye"></i></button>
+          </div>
+          <div class="flex justify-end mt-2">
+            <a href="#" id="forgotPassword" class="text-sm font-semibold hover:underline underline-offset-4" style="color:var(--forest)">Forgot password?</a>
+          </div>
+        </div>
+
+        <button id="loginBtn" type="submit" class="btn btn-primary btn-lg btn-block !mt-6">Log in <i data-lucide="arrow-right" class="arrow"></i></button>
+      </form>
+
+      <p class="divider-text mt-8">New to HiddenTrails?</p>
+      <a href="signup.html" class="btn btn-secondary btn-block mt-4">Create a free account</a>
+
+      <p class="flex items-center justify-center gap-2 text-xs muted mt-8"><i data-lucide="shield-check" class="ico-sm" style="color:var(--leaf-ink)"></i> Secured by Firebase Authentication</p>
+    </div>
+  </main>
+</div>
+
+<script type="module">
+  import { auth } from "./js/app.js";
+  import { toast, busy, stagger } from "./js/ui.js";
+  import {
+    signInWithEmailAndPassword,
+    sendPasswordResetEmail,
+    confirmPasswordReset,
+  } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
+
+  stagger(document.getElementById("authCard"));
+  const $ = (id) => document.getElementById(id);
+  const passwordInput = $("password");
+
+  $("togglePassword").addEventListener("click", () => {
+    const hidden = passwordInput.type === "password";
+    passwordInput.type = hidden ? "text" : "password";
+    $("togglePassword").innerHTML = `<i data-lucide="${hidden ? "eye-off" : "eye"}"></i>`;
+  });
+
+  // LOGIN
+  $("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = $("email").value.trim();
+    const password = passwordInput.value;
+    if (!email || !password) { toast("Enter your email and password.", "error"); return; }
+
+    const restore = busy($("loginBtn"), "Logging in…");
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      window.location.href = "dashboard.html";
+    } catch (err) {
+      console.error(err);
+      restore();
+      toast("That email and password don't match.", "error");
+      $("authCard").animate([{ transform: "translateX(0)" }, { transform: "translateX(-8px)" }, { transform: "translateX(8px)" }, { transform: "translateX(0)" }], { duration: 300 });
+    }
+  });
+
+  // FORGOT PASSWORD
+  $("forgotPassword").addEventListener("click", async (e) => {
+    e.preventDefault();
+    const email = $("email").value.trim();
+    if (!email) { toast("Type your email above first.", "info"); $("email").focus(); return; }
+    try {
+      await sendPasswordResetEmail(auth, email);
+      toast("If that account exists, a reset link is on its way.", "success", 5000);
+    } catch (err) {
+      toast(err.message, "error");
+    }
+  });
+
+  // ========== PASSWORD RESET FROM EMAIL LINK ==========
+  const urlParams = new URLSearchParams(window.location.search);
+  const oobCode = urlParams.get("oobCode");
+
+  if (urlParams.get("mode") === "resetPassword" && oobCode) {
+    $("authCard").innerHTML = `
+      <span class="eyebrow">Account recovery</span>
+      <h1 class="h1 mt-3">Set a new <span class="accent-italic">password</span>.</h1>
+      <p class="muted mt-2 mb-8">Choose something you'll remember.</p>
+      <form id="resetForm" class="space-y-4">
+        <div class="float-field has-icon"><i data-lucide="lock-keyhole" class="field-ico"></i>
+          <input id="newPassword" type="password" class="input" placeholder=" " autocomplete="new-password" /><label for="newPassword">New password</label></div>
+        <div class="float-field has-icon"><i data-lucide="shield-check" class="field-ico"></i>
+          <input id="confirmPassword" type="password" class="input" placeholder=" " autocomplete="new-password" /><label for="confirmPassword">Confirm password</label></div>
+        <button id="resetBtn" class="btn btn-primary btn-lg btn-block !mt-6">Reset password</button>
+      </form>`;
+
+    $("resetForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const newPass = $("newPassword").value;
+      const confirmPass = $("confirmPassword").value;
+      if (!newPass || !confirmPass) { toast("Fill in both fields.", "error"); return; }
+      if (newPass !== confirmPass) { toast("Passwords don't match.", "error"); return; }
+      if (newPass.length < 8) { toast("Use at least 8 characters.", "error"); return; }
+
+      const restore = busy($("resetBtn"), "Saving…");
+      try {
+        await confirmPasswordReset(auth, oobCode, newPass);
+        toast("Password reset! Redirecting to login…", "success");
+        setTimeout(() => (window.location.href = "auth.html"), 1800);
+      } catch (err) {
+        restore();
+        toast(err.message, "error");
+      }
+    });
+  }
+</script>
+</body>
+</html>
